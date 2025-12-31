@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>2026 | A Cosmic Message</title>
+    <style>
+        :root {
+            --bg-color: #05010a;
+            --book-width: 150px; 
+            --book-height: 230px;
+            --speed: 1.2s;
+            --lilac: #864af9;
+            --deep-lilac: #4c1d95;
+        }
+
+        @media (min-width: 768px) {
+            :root {
+                --book-width: 260px;
+                --book-height: 380px;
+            }
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            background-color: var(--bg-color);
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+            perspective: 2000px;
+            font-family: 'Garamond', serif;
+        }
+
+        .galaxy {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: radial-gradient(circle at center, #13072e 0%, #05010a 100%);
+            z-index: -2;
+        }
+
+        #star-canvas {
+            position: fixed;
+            top: 0; left: 0;
+            z-index: -1;
+            pointer-events: none;
+        }
+
+        .pedestal-container {
+            position: absolute;
+            bottom: 10%;
+            transform-style: preserve-3d;
+            transform: rotateX(75deg);
+        }
+
+        .altar-base {
+            width: 250px; height: 250px;
+            background: radial-gradient(circle, #4c1d95 0%, transparent 70%);
+            border: 2px solid #a855f7;
+            border-radius: 50%;
+            box-shadow: 0 0 40px #a855f7;
+            animation: rotateAltar 20s linear infinite;
+        }
+
+        @keyframes rotateAltar {
+            to { transform: rotate(360deg); }
+        }
+
+        /* Improved 3D Butterfly CSS */
+        .butterfly-container {
+            position: absolute;
+            bottom: 15%;
+            transform-style: preserve-3d;
+            pointer-events: none;
+            z-index: 50;
+        }
+
+        .butterfly {
+            position: absolute;
+            transform-style: preserve-3d;
+            width: 40px;
+            height: 40px;
+            opacity: 0;
+        }
+
+        .butterfly.active {
+            animation: flySplash 10s ease-out forwards;
+        }
+
+        .butterfly-3d {
+            transform-style: preserve-3d;
+            transform: rotateX(-20deg) rotateY(45deg);
+        }
+
+        .wing {
+            position: absolute;
+            width: 25px;
+            height: 25px;
+            background: var(--lilac);
+            border: 1px solid var(--deep-lilac);
+            border-radius: 50% 50% 20% 50%;
+            box-shadow: 0 0 10px var(--lilac);
+            opacity: 0.8;
+        }
+
+        .wing.left {
+            transform-origin: right;
+            animation: flapLeft 0.3s ease-in-out infinite;
+            left: -25px;
+        }
+
+        .wing.right {
+            transform-origin: left;
+            animation: flapRight 0.3s ease-in-out infinite;
+            border-radius: 50% 50% 50% 20%;
+        }
+
+        @keyframes flapLeft {
+            0%, 100% { transform: rotateY(0deg); }
+            50% { transform: rotateY(75deg); }
+        }
+
+        @keyframes flapRight {
+            0%, 100% { transform: rotateY(0deg); }
+            50% { transform: rotateY(-75deg); }
+        }
+
+        @keyframes flySplash {
+            0% { 
+                opacity: 0; 
+                transform: translate(0, 0) scale(0.2) rotateY(0deg); 
+            }
+            10% { 
+                opacity: 1; 
+                transform: translate(var(--tx1), var(--ty1)) scale(0.8) rotateY(90deg);
+            }
+            100% { 
+                opacity: 0; 
+                transform: translate(var(--tx2), var(--ty2)) scale(1.2) rotateY(360deg);
+            }
+        }
+
+        .scene {
+            position: relative;
+            width: var(--book-width);
+            height: var(--book-height);
+            transform-style: preserve-3d;
+            transition: transform 1.2s cubic-bezier(0.4, 0, 0.2, 1);
+            z-index: 10;
+        }
+
+        .book {
+            position: relative;
+            width: 100%; height: 100%;
+            transform-style: preserve-3d;
+            transition: transform 1.2s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .page {
+            position: absolute;
+            width: 100%; height: 100%;
+            top: 0; left: 0;
+            transform-origin: left;
+            transform-style: preserve-3d;
+            transition: transform var(--speed) cubic-bezier(0.645, 0.045, 0.355, 1);
+        }
+
+        .front, .back {
+            position: absolute;
+            width: 100%; height: 100%;
+            padding: 25px 15px;
+            backface-visibility: hidden;
+            display: block;
+            overflow-y: auto;
+            border-radius: 3px 8px 8px 3px;
+            border: 1px solid rgba(255,255,255,0.1);
+            text-align: left;
+            scrollbar-width: thin;
+            scrollbar-color: #a855f7 transparent;
+        }
+
+        .front::-webkit-scrollbar, .back::-webkit-scrollbar {
+            width: 4px;
+        }
+        .front::-webkit-scrollbar-thumb, .back::-webkit-scrollbar-thumb {
+            background: #a855f7;
+            border-radius: 10px;
+        }
+
+        .front { background: #fff; color: #1a1a1a; box-shadow: inset 3px 0 8px rgba(0,0,0,0.1); }
+        .back { transform: rotateY(180deg); background: #fdfdfd; color: #1a1a1a; box-shadow: inset -3px 0 8px rgba(0,0,0,0.1); }
+
+        .cover {
+            background: linear-gradient(45deg, #1e0b4a, #4a148c) !important;
+            color: #fef08a !important;
+            border: 1px solid rgba(255,215,0,0.4) !important;
+            display: flex !important;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+        }
+
+        .page h2 {
+            font-size: 1.2rem;
+            margin-bottom: 10px;
+            border-bottom: 1px solid rgba(168, 85, 247, 0.2);
+            padding-bottom: 5px;
+            color: #4a148c;
+        }
+
+        .page p {
+            font-size: 0.95rem;
+            line-height: 1.5;
+            margin-bottom: 12px;
+        }
+
+        .flipped { transform: rotateY(-180deg); }
+
+        #new-year-msg {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) scale(0.5);
+            text-align: center;
+            color: #fef08a;
+            font-size: 2.5rem;
+            text-shadow: 0 0 20px #a855f7, 0 0 40px #4c1d95;
+            opacity: 0;
+            transition: opacity 1.5s ease-out, transform 1.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            pointer-events: none;
+            z-index: 200;
+            width: 100%;
+            font-weight: bold;
+            letter-spacing: 2px;
+        }
+
+        #new-year-msg.show {
+            opacity: 1;
+            transform: translate(-50%, -50%) scale(1.1);
+        }
+
+        .controls {
+            position: fixed;
+            bottom: 30px;
+            display: flex;
+            gap: 15px;
+            z-index: 100;
+        }
+
+        button {
+            padding: 8px 20px;
+            background: rgba(168, 85, 247, 0.2);
+            border: 1px solid #a855f7;
+            color: white;
+            border-radius: 20px;
+            cursor: pointer;
+            backdrop-filter: blur(8px);
+        }
+
+        .cursor-sparkle {
+            position: fixed;
+            width: 6px; height: 6px;
+            background: #e9d5ff;
+            border-radius: 50%;
+            pointer-events: none;
+            z-index: 999;
+        }
+    </style>
+</head>
+<body>
+
+    <audio id="bgMusic" loop>
+        <source src="https://github.com/Badongski019/TenthWebsite/raw/refs/heads/main/Multo%20-%20Cup%20of%20Joe%20(Official%20Lyric%20Video).mp3" type="audio/mpeg">
+    </audio>
+
+    <div class="galaxy"></div>
+    <canvas id="star-canvas"></canvas>
+    
+    <div id="new-year-msg">Happy New Year Babuu!</div>
+
+    <div class="pedestal-container">
+        <div class="altar-base"></div>
+    </div>
+
+    <div class="butterfly-container" id="butterfly-pit"></div>
+
+    <div class="scene" id="scene">
+        <div class="book" id="book">
+            <div class="page" style="z-index: 3;">
+                <div class="front cover">
+                    <h1 style="font-size: 1.8rem;">Loving a Star</h1>
+                    <div style="height: 1px; width: 50%; background: gold; margin: 15px 0;"></div>
+                    <p style="font-size: 0.8rem; letter-spacing: 2px;">Will love you from a far</p>
+                    <small style="margin-top: 30px; opacity: 0.8;">Tap to Open</small>
+                </div>
+                <div class="back">
+                    <h2>The Beginning</h2>
+                    <p>Hi babuu!! I just want to tell you na I am grateful for you life, you are the best answered prayer I have.</p>
+                    <p>And I love you babuu, from the very beginning up until the end of the breathe I have...And I am always here supporting you and watching you from a far.</p>
+                    <p>Loving you was a privilage and loving me back was a blessing. You are the pearl in the sea that I wish to catch and I've got it, but it seems the time and destiny are not right, that's why I need to let you back again to the sea and watch you grow to the fullness of your beauty.</p>
+                </div>
+            </div>
+
+            <div class="page" style="z-index: 2;">
+                <div class="front">
+                    <h2>The Love</h2>
+                    <p>My love for you will be endless. Ikaw ang aking puhon, kanlungan, at tangin sisintahin kapag ang aking puso't isipan ay nangangailangan ng sandalan.</p>
+                    <p>If waiting was a challenge or trial, I will gladly take it if the reward will be you. Because as part of my growth is the learning of how can I love you more, because that's what I can do for the sweet precious jewel like you.</p>
+                    <p>Alam kong mahirap at maraming pagdadaanan, pero kung ito ang paraan upang patunayan sa Diyos na makapangyarihan na ako ang karapat-dapat upang kanyang anak ay alagaan, hindi ako maga-alinlangang pumayag at gawin ang kinakailangan.</p>
+                    <p>Again, you saw me at my worst, therefore you deserve me at my best. I know I failed as a partner of yours, and if the consequence is much painful as it seems and might take years or decades to bear, that's fine to me.</p>
+                </div>
+                <div class="back">
+                    <h2>The Commitment</h2>
+                    <p>If Christ love was real, it already told me many things. Waiting includes testing, love includes pain, understanding comes with gentleness, honesty comes with commitment. I am not moving on nor having another woman in my life. Mas pipiliin kong itaboy, saktan, at maging kalaban ng mga taong nakapaligid sayo kesa ang mapunta sa iba.</p>
+                    <p>Hindi dahil hindi ko alam ang self-respect but I already questioned myself many times if tama paba, yet I received same answer to myself "Loving you was a gift that is beyond eternals. Diving and understanding you was a privilage that is beyond my reach. And I will always love you no matter what happens."</p>
+                    <p>Because you are worth the wait, worth the pain, worth the commitment, and most of all, you are worth my life. I love you babuu, and I will always love you no matter what happens. You are my sun, my moon, and all my stars.</p>
+                </div>
+            </div>
+
+            <div class="page" style="z-index: 1;">
+                <div class="front">
+                    <h2>Eternal</h2>
+                    <p>To my eternal sunshine and PRECIOUS jewel, your babuu, hon, wifey, and as Clark Daren. I am always thankful for your life, but the growth requires and demands more of me. That's why I need to go on a journey that I knew scary and difficult, but I will do it for God, myself, family, and for you.</p>
+                    <p>I know deep in my heart that our paths will cross again, and when that time comes, I will be a better version of myself, and I will love you more than ever. Until that day comes, I will be here, loving you from a far, supporting you in every way I can, and praying for your happiness and success.</p>
+                    <p>I love you babuu, I don't care for the risks I've put for you, mas may pake ako na ikaw ang pinili kong mahalin at doon palang ay sobra sobra na. See you, my MULTO!!!</p>
+                    <div style="text-align: center; font-size: 2rem; color: #db2777;">❤</div>
+                </div>
+                <div class="back cover">
+                    <h2>Forever</h2>
+                    <p>To be continued...</p>
+                    <small style="margin-top: 20px; opacity: 0.7;">The End</small>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="controls">
+        <button id="prevBtn" style="visibility:hidden">Back</button>
+        <button id="nextBtn" style="visibility:hidden">Next</button>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('star-canvas');
+        const ctx = canvas.getContext('2d');
+        const scene = document.getElementById('scene');
+        const book = document.getElementById('book');
+        const nextBtn = document.getElementById('nextBtn');
+        const prevBtn = document.getElementById('prevBtn');
+        const newYearMsg = document.getElementById('new-year-msg');
+        const pages = document.querySelectorAll('.page');
+        const bgMusic = document.getElementById('bgMusic');
+        const butterflyPit = document.getElementById('butterfly-pit');
+        
+        let currentPage = 0;
+        let isOpened = false;
+
+        function resize() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resize);
+        resize();
+
+        let stars = [];
+        let shootingStars = [];
+
+        function initStars() {
+            stars = [];
+            for(let i=0; i<120; i++) {
+                stars.push({
+                    x: Math.random() * canvas.width,
+                    y: Math.random() * canvas.height,
+                    size: Math.random() * 1.5,
+                    opacity: Math.random()
+                });
+            }
+        }
+
+        function createShootingStar() {
+            shootingStars.push({
+                x: Math.random() * (canvas.width * 0.8),
+                y: Math.random() * (canvas.height * 0.4),
+                len: Math.random() * 80 + 40,
+                speed: Math.random() * 10 + 5,
+                opacity: 1
+            });
+        }
+
+        function draw() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            ctx.fillStyle = "white";
+            stars.forEach(s => {
+                ctx.globalAlpha = s.opacity;
+                ctx.beginPath();
+                ctx.arc(s.x, s.y, s.size, 0, Math.PI*2);
+                ctx.fill();
+            });
+
+            shootingStars.forEach((s, i) => {
+                ctx.globalAlpha = s.opacity;
+                ctx.strokeStyle = "rgba(255, 255, 255, " + s.opacity + ")";
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.moveTo(s.x, s.y);
+                ctx.lineTo(s.x + s.len, s.y + (s.len * 0.5));
+                ctx.stroke();
+                s.x += s.speed;
+                s.y += s.speed * 0.5;
+                s.opacity -= 0.015;
+                if(s.opacity <= 0) shootingStars.splice(i, 1);
+            });
+
+            if(Math.random() > 0.98) createShootingStar();
+            requestAnimationFrame(draw);
+        }
+        initStars();
+        draw();
+
+        function createButterflySplash() {
+            butterflyPit.innerHTML = ''; 
+            const count = 15; 
+            for(let i=0; i<count; i++) {
+                const b = document.createElement('div');
+                b.className = 'butterfly';
+                
+                const tx1 = (Math.random() - 0.5) * 400 + 'px';
+                const ty1 = -Math.random() * 300 - 100 + 'px';
+                const tx2 = (Math.random() - 0.5) * 800 + 'px';
+                const ty2 = -Math.random() * 600 - 400 + 'px';
+                
+                b.style.setProperty('--tx1', tx1);
+                b.style.setProperty('--ty1', ty1);
+                b.style.setProperty('--tx2', tx2);
+                b.style.setProperty('--ty2', ty2);
+                b.style.animationDelay = (Math.random() * 0.5) + 's';
+
+                b.innerHTML = `
+                    <div class="butterfly-3d">
+                        <div class="wing left"></div>
+                        <div class="wing right"></div>
+                    </div>
+                `;
+                butterflyPit.appendChild(b);
+                setTimeout(() => b.classList.add('active'), 50);
+            }
+        }
+
+        function updateBookPosition() {
+            let sceneTranslation = "0px";
+            let bookTranslation = "0px";
+            let rotY = 0;
+            let rotX = 10;
+
+            if (currentPage === 0) {
+                sceneTranslation = "0px";
+                bookTranslation = "0px";
+                rotY = -5;
+                rotX = 15;
+                newYearMsg.classList.remove('show');
+            } else if (currentPage === pages.length) {
+                sceneTranslation = "calc(var(--book-width) / 2)";
+                bookTranslation = "calc(var(--book-width) * -1)";
+                rotY = 5;
+                rotX = 15;
+                // Trigger butterflies and message only when reaching the end
+                createButterflySplash(); 
+                setTimeout(() => { if(currentPage === pages.length) newYearMsg.classList.add('show'); }, 500);
+            } else {
+                sceneTranslation = "calc(var(--book-width) / 2)";
+                bookTranslation = "0px";
+                rotY = 0;
+                rotX = 10;
+                newYearMsg.classList.remove('show');
+            }
+
+            scene.style.transform = `rotateX(${rotX}deg) rotateY(${rotY}deg) translateX(${sceneTranslation})`;
+            book.style.transform = `translateX(${bookTranslation})`;
+
+            pages.forEach((page, index) => {
+                page.style.zIndex = index < currentPage ? index + 1 : pages.length - index;
+            });
+        }
+
+        book.addEventListener('click', () => {
+            if(!isOpened) {
+                isOpened = true;
+                bgMusic.play().catch(e => console.log("Playback failed:", e));
+                nextBtn.style.visibility = 'visible';
+                prevBtn.style.visibility = 'visible';
+                flipNext();
+            }
+        });
+
+        function flipNext() {
+            if(currentPage < pages.length) {
+                pages[currentPage].classList.add('flipped');
+                currentPage++;
+                updateBookPosition();
+            }
+        }
+
+        function flipPrev() {
+            if(currentPage > 0) {
+                currentPage--;
+                pages[currentPage].classList.remove('flipped');
+                updateBookPosition();
+            }
+        }
+
+        nextBtn.addEventListener('click', (e) => { 
+            e.stopPropagation(); 
+            bgMusic.play().catch(e => {}); 
+            flipNext(); 
+        });
+        prevBtn.addEventListener('click', (e) => { e.stopPropagation(); flipPrev(); });
+
+        document.addEventListener('mousemove', (e) => {
+            if(Math.random() > 0.8) {
+                const s = document.createElement('div');
+                s.className = 'cursor-sparkle';
+                s.style.left = e.clientX + 'px';
+                s.style.top = e.clientY + 'px';
+                document.body.appendChild(s);
+                s.animate([{opacity: 1}, {opacity: 0}], {duration: 800});
+                setTimeout(() => s.remove(), 800);
+            }
+        });
+        
+        updateBookPosition();
+    </script>
+</body>
+</html>
